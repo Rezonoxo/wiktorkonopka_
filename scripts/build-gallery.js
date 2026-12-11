@@ -21,6 +21,17 @@ async function main() {
   await fs.mkdir(thumbsDir, { recursive: true });
   const entries = await fs.readdir(photosDir, { withFileTypes: true });
   const photos = entries.filter(e => e.isFile() && allowed.has(path.extname(e.name).toLowerCase()));
+  const orderPath = path.join(root, 'photos_order.json');
+  let savedOrder = [];
+  try {
+    const parsed = JSON.parse(await fs.readFile(orderPath, 'utf8'));
+    if (Array.isArray(parsed)) savedOrder = parsed;
+  } catch {}
+  const photoNames = new Set(photos.map(photo => photo.name));
+  const order = savedOrder.filter(name => typeof name === 'string' && photoNames.has(name));
+  const known = new Set(order);
+  photos.map(photo => photo.name).filter(name => !known.has(name)).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })).forEach(name => order.push(name));
+  await fs.writeFile(orderPath, `${JSON.stringify(order, null, 2)}\n`);
   const images = new Array(photos.length);
   const retainedThumbnails = new Set();
   let nextPhoto = 0;
@@ -53,7 +64,8 @@ async function main() {
   await Promise.all(Array.from({ length: Math.min(4, photos.length) }, worker));
   await Promise.all((await fs.readdir(thumbsDir)).filter(filename => !retainedThumbnails.has(filename)).map(filename => fs.rm(path.join(thumbsDir, filename), { force: true })));
   const validImages = images.filter(Boolean);
-  validImages.sort((a, b) => b.modified.localeCompare(a.modified));
+  const orderIndex = new Map(order.map((name, index) => [name, index]));
+  validImages.sort((a, b) => (orderIndex.get(a.name) ?? Number.MAX_SAFE_INTEGER) - (orderIndex.get(b.name) ?? Number.MAX_SAFE_INTEGER));
   await fs.writeFile(path.join(outputDir, 'gallery.json'), `${JSON.stringify({ generatedAt: new Date().toISOString(), images: validImages }, null, 2)}\n`);
   console.log(`Wygenerowano galerię: ${validImages.length} zdjęć.`);
 }

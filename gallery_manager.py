@@ -17,11 +17,51 @@ from urllib.parse import unquote, urlparse
 ROOT = Path(__file__).resolve().parent
 PHOTOS = ROOT / "photos"
 TRASH = PHOTOS / ".trash"
+ORDER_FILE = ROOT / "photos_order.json"
 ALLOWED = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_REQUEST = 250 * 1024 * 1024
 
 def setup():
     PHOTOS.mkdir(exist_ok=True); TRASH.mkdir(exist_ok=True)
+
+def disk_photo_names():
+    return {item.name for item in PHOTOS.iterdir() if item.is_file() and item.suffix.lower() in ALLOWED}
+
+def load_order():
+    try:
+        value = json.loads(ORDER_FILE.read_text(encoding="utf-8"))
+        return value if isinstance(value, list) else []
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        return []
+
+def save_order(order):
+    temporary = ORDER_FILE.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(order, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(ORDER_FILE)
+
+def reconcile_order():
+    disk_names = disk_photo_names()
+    order = [name for name in load_order() if isinstance(name, str) and name in disk_names]
+    for name in sorted(disk_names - set(order), key=lambda value: value.lower()):
+        order.append(name)
+    save_order(order)
+    return order
+
+def append_to_order(names):
+    order = reconcile_order()
+    for name in names:
+        if name not in order:
+            order.append(name)
+    save_order(order)
+
+def replace_in_order(old_name, new_name):
+    order = reconcile_order()
+    order = [new_name if name == old_name else name for name in order]
+    save_order(order)
+
+def remove_from_order(name):
+    order = reconcile_order()
+    save_order([item for item in order if item != name])
 
 def safe_name(value, ignore=None):
     suffix = Path(value).suffix.lower()
@@ -35,12 +75,14 @@ def safe_name(value, ignore=None):
 
 def photo_list():
     images = []
-    for item in PHOTOS.iterdir():
-        if item.is_file() and item.suffix.lower() in ALLOWED:
-            stat = item.stat(); key = base64.urlsafe_b64encode(item.name.encode()).decode().rstrip("=")
-            thumbnail = ROOT / "dist" / "gallery" / "thumbs" / f"{key}-480.webp"
-            images.append({"name": item.name, "size": stat.st_size, "modified": datetime.fromtimestamp(stat.st_mtime, timezone.utc).isoformat(), "url": "/api/photo/" + item.name, "thumbnail": f"/preview/dist/gallery/thumbs/{thumbnail.name}" if thumbnail.is_file() else "/api/photo/" + item.name})
-    return sorted(images, key=lambda x: x["modified"], reverse=True)
+    for name in reconcile_order():
+        item = PHOTOS / name
+        if not item.is_file():
+            continue
+        stat = item.stat(); key = base64.urlsafe_b64encode(item.name.encode()).decode().rstrip("=")
+        thumbnail = ROOT / "dist" / "gallery" / "thumbs" / f"{key}-480.webp"
+        images.append({"name": item.name, "size": stat.st_size, "modified": datetime.fromtimestamp(stat.st_mtime, timezone.utc).isoformat(), "url": "/api/photo/" + item.name, "thumbnail": f"/preview/dist/gallery/thumbs/{thumbnail.name}" if thumbnail.is_file() else "/api/photo/" + item.name})
+    return images
 
 def build_gallery():
     executable = "npm.cmd" if os.name == "nt" else "npm"
@@ -93,6 +135,24 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path == "/api/shutdown":
             self.reply({"ok": True}); threading.Timer(.3, self.server.shutdown).start(); return
+        if self.path == "/api/photo/order":
+            try:
+                request = self.body()
+                name = str(request.get("name", "")).strip()
+                direction = request.get("direction")
+                if direction not in ("up", "down"): raise ValueError("Nieprawidłowy kierunek przesunięcia.")
+                order = reconcile_order()
+                index = order.index(name) if name in order else -1
+                if index < 0: raise ValueError("Nie znaleziono zdjęcia.")
+                target = index - 1 if direction == "up" else index + 1
+                if target < 0 or target >= len(order): return self.reply({"name": name, "changed": False})
+                order[index], order[target] = order[target], order[index]
+                save_order(order)
+                build_gallery()
+                self.reply({"name": name, "changed": True})
+            except (ValueError, json.JSONDecodeError, RuntimeError) as error:
+                self.reply({"error": str(error)}, 400)
+            return
         if self.path != "/api/upload": return self.send_error(404)
         try:
             added, rejected = [], []
@@ -100,7 +160,9 @@ class Handler(BaseHTTPRequestHandler):
                 name = safe_name(original_name)
                 if not name: rejected.append(original_name or "nieznany plik"); continue
                 (PHOTOS / name).write_bytes(raw); added.append(name)
-            if added: build_gallery()
+            if added:
+                append_to_order(added)
+                build_gallery()
             self.reply({"added": added, "rejected": rejected}, 201 if added else 400)
         except (ValueError, KeyError, base64.binascii.Error, RuntimeError) as error: self.reply({"error": str(error)}, 400)
     def do_PATCH(self):
@@ -114,6 +176,7 @@ class Handler(BaseHTTPRequestHandler):
             if not renamed: raise ValueError("Nieprawidłowa nazwa pliku.")
             if renamed == name: return self.reply({"name": name})
             source.rename(PHOTOS / renamed)
+            replace_in_order(name, renamed)
             build_gallery()
             self.reply({"name": renamed})
         except (ValueError, json.JSONDecodeError, RuntimeError, OSError) as error:
@@ -122,7 +185,10 @@ class Handler(BaseHTTPRequestHandler):
         if not self.path.startswith("/api/photo/"): return self.send_error(404)
         name = Path(unquote(self.path[len("/api/photo/"):])).name; source = PHOTOS / name
         if not source.is_file(): return self.send_error(404)
-        shutil.move(str(source), str(TRASH / f"{int(datetime.now().timestamp())}-{name}")); build_gallery(); self.send_response(204); self.end_headers()
+        shutil.move(str(source), str(TRASH / f"{int(datetime.now().timestamp())}-{name}"))
+        remove_from_order(name)
+        build_gallery()
+        self.send_response(204); self.end_headers()
 
 if __name__ == "__main__":
     try:

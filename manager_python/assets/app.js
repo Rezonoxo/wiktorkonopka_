@@ -1,4 +1,5 @@
 let state;
+let searchValue='';
 const $=selector=>document.querySelector(selector);
 const note=text=>$('#notice').textContent=text;
 
@@ -12,14 +13,29 @@ async function request(url,options){
 function render(){
 	const holder=$('#photos');
 	holder.replaceChildren();
-	$('#count').textContent=`${state.photos.length} ${state.photos.length===1?'zdjęcie':'zdjęć'} w galerii`;
-	state.photos.forEach(photo=>{
+	const total=state.photos.length;
+	const lastTwo=total%100;
+	const unit=total===1?'zdjęcie':total%10>=2&&total%10<=4&&(lastTwo<12||lastTwo>14)?'zdjęcia':'zdjęć';
+	$('#count').textContent=`${total} ${unit} w galerii`;
+	const searchActive=searchValue.length>0;
+	const visible=state.photos.filter(photo=>photo.name.toLocaleLowerCase('pl').includes(searchValue));
+	if(!visible.length){
+		const empty=document.createElement('p');
+		empty.className='gallery-empty';
+		empty.setAttribute('role','status');
+		empty.textContent=searchActive?'Nie znaleziono zdjęć pasujących do wyszukiwania.':'Brak zdjęć w galerii. Dodaj zdjęcia powyżej.';
+		holder.append(empty);
+	}
+	const positions=new Map(state.photos.map((photo,index)=>[photo.name,index]));
+	$('#order-tip').hidden=!searchActive;
+	visible.forEach(photo=>{
+		const realIndex=positions.get(photo.name);
 		const item=document.createElement('article');
 		item.className='photo';
 		item.dataset.name=photo.name;
 		const image=document.createElement('img');
 		image.src=photo.thumbnail||photo.url;
-		image.alt='';
+		image.alt=photo.name;
 		image.loading='lazy';
 		const title=document.createElement('p');
 		title.className='photo-name';
@@ -30,18 +46,48 @@ function render(){
 		rename.type='button';
 		rename.className='rename';
 		rename.textContent='✎';
+		rename.title='Zmień nazwę';
 		rename.ariaLabel=`Zmień nazwę: ${photo.name}`;
 		rename.onclick=()=>renamePhoto(photo.name).catch(error=>note(error.message));
 		actions.append(rename);
+		const order=document.createElement('div');
+		order.className='move-actions';
+		const up=document.createElement('button');
+		up.type='button';
+		up.className='move up';
+		up.textContent='↑';
+		up.title='Przesuń w górę';
+		up.ariaLabel=`Przesuń w górę: ${photo.name}`;
+		up.disabled=searchActive||realIndex===0;
+		up.onclick=()=>movePhoto(photo.name,'up');
+		const down=document.createElement('button');
+		down.type='button';
+		down.className='move down';
+		down.textContent='↓';
+		down.title='Przesuń w dół';
+		down.ariaLabel=`Przesuń w dół: ${photo.name}`;
+		down.disabled=searchActive||realIndex===state.photos.length-1;
+		down.onclick=()=>movePhoto(photo.name,'down');
+		order.append(up,down);
+		actions.append(order);
 		const remove=document.createElement('button');
 		remove.type='button';
 		remove.className='delete';
 		remove.textContent='×';
+		remove.title='Usuń zdjęcie';
 		remove.ariaLabel=`Usuń ${photo.name}`;
 		remove.onclick=()=>deletePhoto(photo.name).catch(error=>note(error.message));
-		item.append(image,title,actions,remove);
+		actions.append(remove);
+		item.append(image,title,actions);
 		holder.append(item);
 	});
+}
+
+async function movePhoto(name,direction){
+	try{
+		await request('/api/photo/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,direction})});
+		await load();
+	}catch(error){note(error.message)}
 }
 
 async function load(){state=await request('/api/state');render()}
@@ -81,5 +127,9 @@ const zone=$('#dropzone');
 ['dragleave','drop'].forEach(type=>zone.addEventListener(type,event=>{event.preventDefault();zone.classList.remove('drag')}));
 zone.ondrop=event=>upload(event.dataTransfer.files);
 $('#files').onchange=event=>upload(event.target.files);
+$('#photo-search').oninput=event=>{
+	searchValue=event.target.value.trim().toLocaleLowerCase('pl');
+	render();
+};
 window.addEventListener('pagehide',()=>navigator.sendBeacon('/api/shutdown'));
 load().catch(error=>note(error.message));
