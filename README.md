@@ -19,6 +19,7 @@ Pierwsze polecenie instaluje zależności projektu; wykonuj je ponownie po zmian
 W panelu możesz:
 
 - dodawać zdjęcia JPG, PNG i WebP, wybierając je lub przeciągając do panelu;
+- tworzyć i edytować kategorie, wybierać dla nich przyciemniane zdjęcie w tle, układ galerii oraz przypisane fotografie;
 - zmieniać nazwy zdjęć;
 - usuwać zdjęcia z galerii. Usunięte pliki są przenoszone do `photos/.trash/`, a nie kasowane na stałe;
 - otworzyć podgląd strony przed publikacją.
@@ -34,9 +35,9 @@ npm run check:config
 npm run build:gallery
 ```
 
-Generator tworzy manifest i miniatury WebP w `dist/gallery/`. Ten folder jest wynikiem budowania i nie trzeba edytować go ręcznie. Pliki strony, skrypty i style w pozostałej części `dist/` są wykorzystywane przez witrynę.
+Generator tworzy manifest i miniatury WebP w `dist/gallery/`. Ten folder jest wynikiem budowania i nie trzeba edytować go ręcznie. Kategorie i ich ustawienia są zapisywane w `categories.json`, który jest częścią strony publikowanej na GitHub Pages. Możesz również zmienić zdjęcia przypisane do kategorii bezpośrednio w panelu.
 
-Ustawienia liczby kolumn i odstępów między zdjęciami zmienisz w `gallery.config.json`.
+Każda kategoria może używać układu swobodnego (zachowuje proporcje zdjęć), siatki (równe kadry) albo redakcyjnego (wyróżnione pierwsze zdjęcie i mniejsze kadry obok).
 
 ## Publikacja
 

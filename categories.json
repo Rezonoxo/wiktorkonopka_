@@ -1,0 +1,61 @@
+[
+  {
+    "id": "portrety",
+    "name": "Portrety",
+    "cover": "dscf7488.jpg",
+    "layout": "masonry",
+    "photos": [
+      "franek.jpg",
+      "franio.jpg",
+      "wiktor-konopka11.jpg",
+      "wiktor-konopka8.jpg",
+      "wiktor-konopka9.jpg",
+      "dscf7377.jpg",
+      "dscf7406.jpg",
+      "dscf7488.jpg",
+      "dscf7508.jpg",
+      "dsc-0081-edited.jpg",
+      "dsc-0047-edited.jpg",
+      "safa.jpg",
+      "safa2.jpg"
+    ]
+  },
+  {
+    "id": "natura",
+    "name": "Natura",
+    "cover": "dsc-0214.jpg",
+    "layout": "masonry",
+    "photos": [
+      "dsc-0061-edited.jpg",
+      "dsc-0214.jpg",
+      "dsc-0221.jpg",
+      "dsc-0237.jpg",
+      "dsc-0241.jpg",
+      "dsc-0242.jpg",
+      "dsc-0267.jpg",
+      "dsc-0289.jpg",
+      "dsc-0291.jpg",
+      "dscf7499.jpg",
+      "dscf7543.jpg",
+      "dscf7544.jpg",
+      "dscf7551.jpg",
+      "pszczola.jpg",
+      "pszczola3.jpg",
+      "listek3.jpg"
+    ]
+  },
+  {
+    "id": "balony",
+    "name": "Balony",
+    "cover": "balony3.jpg",
+    "layout": "grid",
+    "photos": [
+      "balony2.jpg",
+      "balony3.jpg",
+      "dsc-0024-edited.jpg",
+      "balony6.jpg",
+      "dsc-0030-edited.jpg",
+      "dsc-0032-edited.jpg"
+    ]
+  }
+]

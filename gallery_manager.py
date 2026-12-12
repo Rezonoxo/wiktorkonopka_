@@ -18,8 +18,10 @@ ROOT = Path(__file__).resolve().parent
 PHOTOS = ROOT / "photos"
 TRASH = PHOTOS / ".trash"
 ORDER_FILE = ROOT / "photos_order.json"
+CATEGORIES_FILE = ROOT / "categories.json"
 ALLOWED = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_REQUEST = 250 * 1024 * 1024
+CATEGORY_LAYOUTS = {"masonry", "grid", "editorial"}
 
 def setup():
     PHOTOS.mkdir(exist_ok=True); TRASH.mkdir(exist_ok=True)
@@ -62,6 +64,57 @@ def replace_in_order(old_name, new_name):
 def remove_from_order(name):
     order = reconcile_order()
     save_order([item for item in order if item != name])
+
+def load_categories():
+    try:
+        value = json.loads(CATEGORIES_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+    except (json.JSONDecodeError, OSError) as error:
+        raise ValueError(f"Nie można odczytać kategorii: {error}") from error
+    if not isinstance(value, list):
+        raise ValueError("Plik kategorii musi zawierać listę.")
+    return validate_categories(value)
+
+def save_categories(categories):
+    temporary = CATEGORIES_FILE.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(categories, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(CATEGORIES_FILE)
+
+def validate_categories(value):
+    if not isinstance(value, list):
+        raise ValueError("Lista kategorii jest nieprawidłowa.")
+    available = disk_photo_names()
+    categories, identifiers = [], set()
+    for category in value:
+        if not isinstance(category, dict):
+            raise ValueError("Dane kategorii są nieprawidłowe.")
+        identifier = category.get("id")
+        name = category.get("name")
+        layout = category.get("layout")
+        cover = category.get("cover", "")
+        photos = category.get("photos", [])
+        if not isinstance(identifier, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,49}", identifier):
+            raise ValueError("Identyfikator kategorii jest nieprawidłowy.")
+        if identifier in identifiers:
+            raise ValueError("Identyfikatory kategorii muszą być unikalne.")
+        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 80:
+            raise ValueError("Nazwa kategorii musi mieć od 1 do 80 znaków.")
+        if not isinstance(layout, str) or layout not in CATEGORY_LAYOUTS:
+            raise ValueError("Wybierz jeden z dostępnych układów galerii.")
+        if not isinstance(cover, str) or (cover and cover not in available):
+            raise ValueError("Zdjęcie tła nie znajduje się w galerii.")
+        if not isinstance(photos, list) or any(not isinstance(photo, str) or photo not in available for photo in photos):
+            raise ValueError("Kategoria zawiera nieprawidłowe zdjęcia.")
+        identifiers.add(identifier)
+        categories.append({
+            "id": identifier,
+            "name": name.strip(),
+            "cover": cover,
+            "layout": layout,
+            "photos": list(dict.fromkeys(photos)),
+        })
+    return categories
 
 def safe_name(value, ignore=None):
     suffix = Path(value).suffix.lower()
@@ -123,7 +176,9 @@ class Handler(BaseHTTPRequestHandler):
         data = target.read_bytes(); self.send_response(200); self.send_header("Content-Type", mimetypes.guess_type(target.name)[0] or "application/octet-stream"); self.send_header("Content-Length", len(data)); self.end_headers(); self.wfile.write(data)
     def do_GET(self):
         path = urlparse(self.path).path
-        if path == "/api/state": return self.reply({"photos": photo_list()})
+        if path == "/api/state":
+            try: return self.reply({"photos": photo_list(), "categories": load_categories()})
+            except ValueError as error: return self.reply({"error": str(error)}, 500)
         if path.startswith("/api/photo/"):
             name = Path(unquote(path[len("/api/photo/"):])).name
             return self.static(PHOTOS, name)
@@ -165,6 +220,16 @@ class Handler(BaseHTTPRequestHandler):
                 build_gallery()
             self.reply({"added": added, "rejected": rejected}, 201 if added else 400)
         except (ValueError, KeyError, base64.binascii.Error, RuntimeError) as error: self.reply({"error": str(error)}, 400)
+    def do_PUT(self):
+        if self.path != "/api/categories": return self.send_error(404)
+        try:
+            request = self.body()
+            if not isinstance(request, dict): raise ValueError("Dane żądania są nieprawidłowe.")
+            categories = validate_categories(request.get("categories"))
+            save_categories(categories)
+            self.reply({"categories": categories})
+        except (ValueError, json.JSONDecodeError, OSError) as error:
+            self.reply({"error": str(error)}, 400)
     def do_PATCH(self):
         if not self.path.startswith("/api/photo/"): return self.send_error(404)
         name = Path(unquote(self.path[len("/api/photo/"):])).name; source = PHOTOS / name
@@ -177,6 +242,12 @@ class Handler(BaseHTTPRequestHandler):
             if renamed == name: return self.reply({"name": name})
             source.rename(PHOTOS / renamed)
             replace_in_order(name, renamed)
+            categories = load_categories()
+            for category in categories:
+                if category.get("cover") == name:
+                    category["cover"] = renamed
+                category["photos"] = [renamed if photo == name else photo for photo in category.get("photos", [])]
+            save_categories(categories)
             build_gallery()
             self.reply({"name": renamed})
         except (ValueError, json.JSONDecodeError, RuntimeError, OSError) as error:
@@ -187,6 +258,12 @@ class Handler(BaseHTTPRequestHandler):
         if not source.is_file(): return self.send_error(404)
         shutil.move(str(source), str(TRASH / f"{int(datetime.now().timestamp())}-{name}"))
         remove_from_order(name)
+        categories = load_categories()
+        for category in categories:
+            if category.get("cover") == name:
+                category["cover"] = ""
+            category["photos"] = [photo for photo in category.get("photos", []) if photo != name]
+        save_categories(categories)
         build_gallery()
         self.send_response(204); self.end_headers()
 

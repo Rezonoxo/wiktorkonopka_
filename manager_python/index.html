@@ -1,5 +1,116 @@
-<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portfolio — panel</title><link rel="stylesheet" href="/assets/style.css"></head><body><main>
-<header><p class="label">PANEL ZARZĄDZANIA</p><h1>Twoje zdjęcia.</h1><div class="header-row"><p id="count" role="status" aria-live="polite">Ładowanie galerii…</p><a href="/preview/" target="_blank" rel="noreferrer">Podgląd strony ↗</a></div></header>
-<section class="upload"><label id="dropzone" for="files"><span aria-hidden="true">+</span><strong>Dodaj zdjęcia</strong><small>Przeciągnij tutaj lub wybierz pliki · JPG, PNG, WebP</small><input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><p id="notice" role="status" aria-live="polite"></p></section>
-<section><div class="section-heading"><div><p class="label">ZDJĘCIA</p><h2>Galeria</h2></div><div class="search-wrap"><label for="photo-search">Wyszukaj zdjęcie</label><input id="photo-search" type="search" placeholder="Nazwa zdjęcia" autocomplete="off"></div></div><p id="order-tip" class="order-tip" hidden>Wyczyść wyszukiwanie, aby zmieniać kolejność zdjęć.</p><div id="photos" class="photos"></div></section>
-</main><script src="/assets/app.js"></script></body></html>
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#11120f">
+  <title>Panel portfolio — Wiktor Konopka</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <a class="brand" href="/">WK<span>.</span><small>PANEL PORTFOLIO</small></a>
+      <a class="preview-link" href="/preview/" target="_blank" rel="noreferrer">Zobacz stronę <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <section class="welcome">
+      <div>
+        <p class="eyebrow">MIEJSCE TWOJEJ TWÓRCZOŚCI</p>
+        <h1>Wszystko<br>na swoim miejscu.</h1>
+        <p class="intro">Porządkuj zdjęcia, twórz kolekcje i układaj portfolio po swojemu.</p>
+      </div>
+      <div class="summary" aria-label="Podsumowanie portfolio">
+        <div><strong id="photo-count">—</strong><span>zdjęć</span></div>
+        <div><strong id="category-count">—</strong><span>kategorii</span></div>
+      </div>
+    </section>
+
+    <section class="panel-section categories-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">TWOJE KOLEKCJE</p><h2>Kategorie</h2></div>
+        <button id="new-category" class="button button-light" type="button"><span aria-hidden="true">＋</span> Nowa kategoria</button>
+      </div>
+      <p class="section-hint">Każda kategoria może mieć własne zdjęcie w tle, wybrane fotografie i układ galerii.</p>
+      <div id="categories" class="categories"></div>
+
+      <form id="category-form" class="editor" hidden>
+        <div class="editor-heading">
+          <div><p class="eyebrow">USTAWIENIA KOLEKCJI</p><h3 id="editor-title">Nowa kategoria</h3></div>
+          <button id="close-editor" class="icon-button" type="button" aria-label="Zamknij edytor">×</button>
+        </div>
+        <div class="editor-fields">
+          <label class="field">Nazwa kategorii
+            <input id="category-name" name="name" maxlength="80" placeholder="np. Portrety" required>
+          </label>
+          <label class="field">Zdjęcie w tle
+            <select id="category-cover" name="cover">
+              <option value="">Wybierz zdjęcie (opcjonalnie)</option>
+            </select>
+            <small>Wybierz poziome zdjęcie — na stronie zostanie delikatnie przyciemnione.</small>
+          </label>
+        </div>
+        <div id="cover-preview" class="cover-preview" aria-label="Podgląd zdjęcia w tle">
+          <span>Podgląd tła kategorii</span>
+        </div>
+
+        <fieldset class="layout-field">
+          <legend>Układ galerii</legend>
+          <div class="layout-options">
+            <label class="layout-option">
+              <input type="radio" name="layout" value="masonry" checked>
+              <span class="layout-swatch masonry-swatch" aria-hidden="true"><i></i><i></i><i></i></span>
+              <strong>Swobodny</strong><small>Różne proporcje zdjęć</small>
+            </label>
+            <label class="layout-option">
+              <input type="radio" name="layout" value="grid">
+              <span class="layout-swatch grid-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <strong>Siatka</strong><small>Równe, uporządkowane kadry</small>
+            </label>
+            <label class="layout-option">
+              <input type="radio" name="layout" value="editorial">
+              <span class="layout-swatch editorial-swatch" aria-hidden="true"><i></i><i></i><i></i></span>
+              <strong>Redakcyjny</strong><small>Duże zdjęcie i mniejsze kadry</small>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="photo-picker">
+          <legend>Zdjęcia w kategorii <span id="selected-count">0 wybranych</span></legend>
+          <div id="category-photos" class="photo-picker-grid"></div>
+        </fieldset>
+        <p id="editor-error" class="error-message" role="alert"></p>
+        <div class="editor-actions">
+          <button id="delete-category" class="button button-danger" type="button" hidden>Usuń kategorię</button>
+          <div><button id="cancel-editor" class="button button-quiet" type="button">Anuluj</button><button class="button button-light" type="submit">Zapisz kategorię</button></div>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel-section upload-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">DODAJ NOWE KADRY</p><h2>Zdjęcia</h2></div>
+        <span id="photo-total-label" class="muted"></span>
+      </div>
+      <label id="dropzone" for="files">
+        <span class="upload-icon" aria-hidden="true">↑</span>
+        <strong>Upuść zdjęcia tutaj</strong>
+        <small>albo <span>wybierz pliki</span> z komputera · JPG, PNG, WebP</small>
+        <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+      </label>
+      <p id="notice" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel-section gallery-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">BIBLIOTEKA MEDIÓW</p><h2>Wszystkie zdjęcia</h2></div>
+        <label class="search-wrap"><span class="sr-only">Wyszukaj zdjęcie</span><input id="photo-search" type="search" placeholder="Szukaj po nazwie…" autocomplete="off"></label>
+      </div>
+      <p id="order-tip" class="order-tip" hidden>Wyczyść wyszukiwanie, aby zmieniać kolejność zdjęć.</p>
+      <div id="photos" class="photos"></div>
+    </section>
+    <footer><span>WIKTOR KONOPKA</span><span>Twoje portfolio, Twoje zasady.</span></footer>
+  </main>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
