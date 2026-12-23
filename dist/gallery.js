@@ -3,6 +3,8 @@
   const ready = () => document.documentElement.classList.add('gallery-ready');
   const alt = name => name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
   const photoWord = count => count === 1 ? 'zdjęcie' : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'zdjęcia' : 'zdjęć';
+  const absoluteUrl = path => new URL(path, window.location.origin).href;
+  const normalizeManifestPath = path => path.startsWith('/') ? path : `/${path}`;
 
   function makeHeading(kickerText, titleText) {
     const heading = document.createElement('div');
@@ -17,7 +19,7 @@
   }
 
   function showCategories(categories, imagesByName) {
-    gallery.replaceChildren(makeHeading('WIKTOR KONOPKA · FOTOGRAFIA', 'PORTFOLIO'));
+    gallery.replaceChildren();
     const intro = document.createElement('p');
     intro.className = 'category-intro';
     intro.textContent = 'WYBIERZ KATEGORIĘ';
@@ -25,13 +27,13 @@
     const list = document.createElement('div');
     list.className = 'category-list';
     categories.forEach(category => {
-      const card = document.createElement('button');
-      card.type = 'button';
+      const card = document.createElement('a');
       card.className = 'category-tile';
+      card.href = `/fotografia/${encodeURIComponent(category.id)}.html`;
       const cover = imagesByName.get(category.cover) || imagesByName.get(category.photos[0]);
       if (cover) {
         const image = document.createElement('img');
-        image.src = cover.sources[1]?.src || cover.original;
+        image.src = absoluteUrl(normalizeManifestPath(cover.sources[1]?.src || cover.original));
         image.alt = '';
         image.loading = 'lazy';
         card.append(image);
@@ -45,19 +47,20 @@
       count.className = 'category-count';
       count.textContent = `${category.photos.length} ${photoWord(category.photos.length).toLocaleUpperCase('pl')}`;
       card.append(shade, title, count);
-      card.addEventListener('click', () => { window.location.hash = `kategoria/${encodeURIComponent(category.id)}`; });
       list.append(card);
     });
     gallery.append(list);
   }
 
   function showPhotos(category, imagesByName) {
-    const back = document.createElement('button');
-    back.type = 'button';
+    const back = document.createElement('a');
     back.className = 'category-back';
+    back.href = '/';
     back.textContent = '← Wszystkie kategorie';
-    back.addEventListener('click', () => { window.location.hash = ''; });
-    gallery.replaceChildren(back, makeHeading('PORTFOLIO · KATEGORIA', category.name));
+    gallery.replaceChildren(back);
+    if (!/^\/fotografia\/[^/]+\.html$/.test(window.location.pathname)) {
+      gallery.append(makeHeading('PORTFOLIO · KATEGORIA', category.name));
+    }
     const photos = category.photos.map(name => imagesByName.get(name)).filter(Boolean);
     if (!photos.length) {
       const empty = document.createElement('p');
@@ -73,11 +76,11 @@
     photos.forEach(photo => {
       const link = document.createElement('a');
       link.className = 'gallery-photo';
-      link.href = photo.original;
+      link.href = absoluteUrl(normalizeManifestPath(photo.original));
       link.dataset.fancybox = `category-${category.id}`;
       const image = document.createElement('img');
-      image.src = photo.sources[1]?.src || photo.original;
-      image.srcset = photo.sources.map(source => `${source.src} ${source.width}w`).join(', ');
+      image.src = absoluteUrl(normalizeManifestPath(photo.sources[1]?.src || photo.original));
+      image.srcset = photo.sources.map(source => `${absoluteUrl(normalizeManifestPath(source.src))} ${source.width}w`).join(', ');
       image.sizes = '(max-width: 600px) 100vw, (max-width: 900px) 50vw, 33vw';
       image.width = photo.width;
       image.height = photo.height;
@@ -92,8 +95,8 @@
 
   try {
     const [categoryResponse, galleryResponse] = await Promise.all([
-      fetch('categories.json'),
-      fetch('dist/gallery/gallery.json')
+      fetch('/categories.json', { cache: 'no-cache' }),
+      fetch('/dist/gallery/gallery.json', { cache: 'no-cache' })
     ]);
     if (!categoryResponse.ok || !galleryResponse.ok) throw new Error('Nie udało się wczytać danych portfolio.');
     const savedCategories = await categoryResponse.json();
@@ -125,9 +128,10 @@
     }
 
     const render = () => {
+      const categoryPageMatch = window.location.pathname.match(/^\/fotografia\/([^/]+)\.html$/);
       const match = window.location.hash.match(/^#kategoria\/(.+)$/);
-      let selectedId = null;
-      if (match) {
+      let selectedId = categoryPageMatch ? decodeURIComponent(categoryPageMatch[1]) : null;
+      if (!selectedId && match) {
         try { selectedId = decodeURIComponent(match[1]); } catch { selectedId = null; }
       }
       const selected = categories.find(category => category.id === selectedId);

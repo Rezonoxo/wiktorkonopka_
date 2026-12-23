@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pl" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://wiktorkonopka.pl/fotografia/natura.html" />
+  <title>Fotografia natury i krajobrazu - Wiktor Konopka</title>
+  <meta name="description" content="Zobacz fotografie natury i krajobrazów Wiktora Konopki: Bieszczady, przyroda i widoki." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pl_PL" />
+  <meta property="og:site_name" content="Wiktor Konopka" />
+  <meta property="og:title" content="Fotografia natury - Wiktor Konopka" />
+  <meta property="og:description" content="Fotografie natury i krajobrazów Wiktora Konopki." />
+  <meta property="og:url" content="https://wiktorkonopka.pl/fotografia/natura.html" />
+  <meta property="og:image" content="https://wiktorkonopka.pl/dist/assets/og-image.jpg" />
+  <link rel="icon" type="image/x-icon" href="../dist/assets/icon.ico" />
+  <link rel="stylesheet" href="../dist/output.css" />
+  <link rel="stylesheet" href="../dist/gallery.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Signika:wght@400;700&display=swap" rel="stylesheet" />
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.umd.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.css" />
+</head>
+<body class="dark:bg-black bg-white h-screen text-black dark:text-white px-5 md:px-20 opacity-0 animate-fade-in transition duration-500">
+  <header class="flex w-full overflow-hidden pt-10 pb-1">
+    <nav id="nav" x-data="{ open: false }" role="navigation" class="w-full">
+      <div class="container mx-auto flex flex-wrap items-center md:flex-no-wrap">
+        <div class="mr-4 md:mr-8">
+          <a href="/" class="text-2xl font-signika font-bold">WIKTOR KONOPKA</a>
+        </div>
+        <div class="ml-auto md:hidden flex items-center justify-start">
+          <button onclick="menuToggle()" @click="open = !open"
+            class="tap-highlight-transparent text-black dark:text-white w-5 h-5 relative focus:outline-none">
+            <span class="sr-only">Otwórz menu główne</span>
+            <div class="block w-5 absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2">
+              <span aria-hidden="true" class="block absolute h-0.5 w-5 bg-current transform transition duration-500 ease-in-out"
+                :class="{'rotate-45': open,' -translate-y-1.5': !open }"></span>
+              <span aria-hidden="true" class="block absolute h-0.5 w-5 bg-current transform transition duration-500 ease-in-out"
+                :class="{'opacity-0': open }"></span>
+              <span aria-hidden="true" class="block absolute h-0.5 w-5 bg-current transform transition duration-500 ease-in-out"
+                :class="{'-rotate-45': open, ' translate-y-1.5': !open}"></span>
+            </div>
+          </button>
+        </div>
+        <div id="menu" class="w-full h-0 transition-all ease-out duration-500 md:transition-none md:w-auto md:flex-grow md:flex md:items-center">
+          <ul id="ulMenu" class="flex flex-col duration-300 ease-out md:space-x-5 sm:transition-none mt-5 md:flex-row md:items-center md:ml-auto md:mt-0 md:pt-0 md:border-0">
+            <li class="group transition duration-300">
+              <a href="/" class="font-signika text-2xl tap-highlight-transparent">PORTFOLIO
+                <span class="hidden md:block h-0.5 bg-black dark:bg-white"></span>
+              </a>
+            </li>
+            <li class="group transition duration-300">
+              <a href="/dist/about_me.html" class="font-signika text-2xl tap-highlight-transparent">O MNIE
+                <span class="hidden md:block max-w-0 group-hover:max-w-full transition-all duration-500 h-0.5 bg-black dark:bg-white"></span>
+              </a>
+            </li>
+            <li class="group transition duration-300">
+              <a href="/dist/contact.html" class="font-signika text-2xl tap-highlight-transparent">KONTAKT
+                <span class="hidden md:block max-w-0 group-hover:max-w-full transition-all duration-500 h-0.5 bg-black dark:bg-white"></span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+  </header>
+  <main class="container mx-auto">
+    <div class="portfolio-heading">
+      <p class="portfolio-kicker">PORTFOLIO · KATEGORIA</p>
+      <h1>NATURA</h1>
+    </div>
+    <section id="photo-gallery" class="portfolio-content" aria-live="polite"></section>
+  </main>
+  <script src="/dist/fade_in.js"></script>
+  <script src="/dist/menu.js"></script>
+  <script src="/dist/gallery.js"></script>
+</body>
+</html>
