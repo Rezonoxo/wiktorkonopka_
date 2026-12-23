@@ -102,7 +102,7 @@
           <span class="animate-wave">👋</span>
         </p>
         <p class="mb-4">
-          Mam 18 lat i pochodzę ze Stalowej Woli. Fotografia pozwala mi uchwycić ulotne chwile i emocje, które mijają, a do których zawsze warto wracać.
+          Mam <span id="age" aria-live="polite">19</span> lat i pochodzę ze Stalowej Woli. Fotografia pozwala mi uchwycić ulotne chwile i emocje, które mijają, a do których zawsze warto wracać.
         </p>
         <p class="mb-4">
           Dbam o to, aby profesjonalne podejście zawsze szło w parze z miło spędzonym czasem w przyjacielskiej atmosferze. Uwielbiam pracować z ludźmi i tworzyć zdjęcia, które staną się dla Was piękną pamiątką na lata.
@@ -169,12 +169,33 @@
         </div>
       </div>
       <p class="mt-8 text-xs text-gray-600 dark:text-gray-300 text-center">
-        © 2026 Wiktor Konopka
+        © <span id="copyright-year">2026</span> Wiktor Konopka
       </p>
     </div>
   </footer>
   <script src="fade_in.js"></script>
   <script src="menu.js"></script>
+  <script>
+    document.getElementById('copyright-year').textContent =
+      new Date().getFullYear();
+
+    function calculateAge(birthYear, birthMonth, birthDay) {
+      const today = new Date();
+      let age = today.getFullYear() - birthYear;
+
+      if (
+        today.getMonth() + 1 < birthMonth ||
+        (today.getMonth() + 1 === birthMonth && today.getDate() < birthDay)
+      ) {
+        age--;
+      }
+
+      return age;
+    }
+
+    document.getElementById('age').textContent =
+      calculateAge(2007, 12, 1);
+  </script>
 </body>
 
 </html>

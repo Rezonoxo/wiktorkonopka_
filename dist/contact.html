@@ -184,12 +184,16 @@
         </div>
       </div>
       <p class="mt-8 text-xs text-gray-600 dark:text-gray-300 text-center">
-        © 2026 Wiktor Konopka
+        © <span id="copyright-year">2026</span> Wiktor Konopka
       </p>
     </div>
   </footer>
   <script src="fade_in.js"></script>
   <script src="menu.js"></script>
+  <script>
+    document.getElementById('copyright-year').textContent =
+      new Date().getFullYear();
+  </script>
 </body>
 
 </html>
