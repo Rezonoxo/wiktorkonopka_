@@ -6,6 +6,15 @@
   const absoluteUrl = path => new URL(path, window.location.origin).href;
   const normalizeManifestPath = path => path.startsWith('/') ? path : `/${path}`;
 
+  function setPageHeading(kickerText, titleText) {
+    const heading = document.querySelector('.portfolio-heading');
+    if (!heading) return;
+    const kicker = heading.querySelector('.portfolio-kicker');
+    const title = heading.querySelector('h1');
+    if (kicker) kicker.textContent = kickerText;
+    if (title) title.textContent = titleText;
+  }
+
   function makeHeading(kickerText, titleText) {
     const heading = document.createElement('div');
     heading.className = 'portfolio-heading';
@@ -19,6 +28,7 @@
   }
 
   function showCategories(categories, imagesByName) {
+    setPageHeading('WIKTOR KONOPKA · FOTOGRAFIA', 'PORTFOLIO');
     gallery.replaceChildren();
     const intro = document.createElement('p');
     intro.className = 'category-intro';
@@ -29,7 +39,7 @@
     categories.forEach(category => {
       const card = document.createElement('a');
       card.className = 'category-tile';
-      card.href = `/fotografia/${encodeURIComponent(category.id)}.html`;
+      card.href = `#kategoria/${encodeURIComponent(category.id)}`;
       const cover = imagesByName.get(category.cover) || imagesByName.get(category.photos[0]);
       if (cover) {
         const image = document.createElement('img');
@@ -55,9 +65,10 @@
   function showPhotos(category, imagesByName) {
     const back = document.createElement('a');
     back.className = 'category-back';
-    back.href = '/';
+    back.href = /^\/fotografia\/[^/]+\.html$/.test(window.location.pathname) ? '/' : '#';
     back.textContent = '← Wszystkie kategorie';
     gallery.replaceChildren(back);
+    setPageHeading('WIKTOR KONOPKA · FOTOGRAFIA', 'PORTFOLIO');
     if (!/^\/fotografia\/[^/]+\.html$/.test(window.location.pathname)) {
       gallery.append(makeHeading('PORTFOLIO · KATEGORIA', category.name));
     }

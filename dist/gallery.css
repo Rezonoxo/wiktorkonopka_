@@ -14,6 +14,10 @@
   transition: opacity 0.45s ease, visibility 0s linear 0.45s;
 }
 
+.error-page { display: flex; min-height: 100vh; flex-direction: column; }
+.error-page main { display: flex; flex: 1; align-items: center; justify-content: center; }
+.error-page footer { width: 100%; margin-top: auto; }
+
 html.gallery-ready #page-loader {
   visibility: hidden;
   opacity: 0;
@@ -38,7 +42,7 @@ html.gallery-ready { scroll-behavior: auto; }
 .category-title { position: relative; z-index: 1; font: 700 clamp(1.1rem, 2vw, 1.4rem) Signika, system-ui, sans-serif; text-transform: uppercase; }
 .category-count { position: absolute; z-index: 1; right: 20px; bottom: 18px; color: #e2e2debd; font: 500 .65rem Signika, system-ui, sans-serif; letter-spacing: .12em; opacity: 0; transition: opacity .2s ease; }
 .category-tile:hover .category-count, .category-tile:focus-visible .category-count { opacity: 1; }
-.category-back { margin: 0 0 26px; padding: 0; border: 0; background: none; color: #a7aaa4; font: 500 .78rem Signika, system-ui, sans-serif; cursor: pointer; }
+.category-back { display: inline-block; margin: 0 0 26px; padding: 0; border: 0; background: none; color: #a7aaa4; font: 500 .78rem Signika, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
 .category-back:hover { color: #fff; }
 .category-gallery { margin-bottom: 20px; }
 .category-gallery.layout-masonry { column-count: 3; column-gap: 12px; }
