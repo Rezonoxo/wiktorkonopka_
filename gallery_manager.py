@@ -186,6 +186,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.static(ROOT, path[len("/preview/"):], "index.html")
         if path == "/" or path == "/index.html": return self.static(ROOT / "manager_python", "index.html")
         if path.startswith("/assets/"): return self.static(ROOT / "manager_python", path[1:])
+        if path == "/categories.json" or path.startswith("/dist/") or path.startswith("/fotografia/") or path.startswith("/photos/") or path == "/404.html":
+            return self.static(ROOT, path.lstrip("/"), "index.html")
         self.send_error(404)
     def do_POST(self):
         if self.path == "/api/shutdown":
